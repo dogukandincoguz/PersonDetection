@@ -1,16 +1,17 @@
 """
-visdrone_yolo veri setinden rastgele örnekleme yaparak küçük bir subset oluşturur.
+Creates a small subset from the visdrone_yolo dataset by random sampling.
 Train: 1000, Valid: 250, Test: 250
 """
 
-import os
+from pathlib import Path
 import shutil
 import random
 
-random.seed(42)  # Tekrar üretilebilirlik için
+random.seed(42)  # For reproducibility
 
-SRC_ROOT = r"C:\Users\doğukan\Desktop\task\dataset\visdrone_yolo"
-DST_ROOT = r"C:\Users\doğukan\Desktop\task\dataset\visdrone_yolo_small"
+BASE_DIR = Path(__file__).parent
+SRC_ROOT = BASE_DIR / "dataset" / "visdrone_yolo"
+DST_ROOT = BASE_DIR / "dataset" / "visdrone_yolo_small"
 
 LIMITS = {
     "train": 1000,
@@ -19,40 +20,41 @@ LIMITS = {
 }
 
 for split, limit in LIMITS.items():
-    src_img_dir = os.path.join(SRC_ROOT, split, "images")
-    src_lbl_dir = os.path.join(SRC_ROOT, split, "labels")
-    dst_img_dir = os.path.join(DST_ROOT, split, "images")
-    dst_lbl_dir = os.path.join(DST_ROOT, split, "labels")
+    src_img_dir = SRC_ROOT / split / "images"
+    src_lbl_dir = SRC_ROOT / split / "labels"
+    dst_img_dir = DST_ROOT / split / "images"
+    dst_lbl_dir = DST_ROOT / split / "labels"
 
-    os.makedirs(dst_img_dir, exist_ok=True)
-    os.makedirs(dst_lbl_dir, exist_ok=True)
+    dst_img_dir.mkdir(parents=True, exist_ok=True)
+    dst_lbl_dir.mkdir(parents=True, exist_ok=True)
 
-    # Resim dosyalarını listele
-    all_images = [f for f in os.listdir(src_img_dir) if f.lower().endswith(('.jpg', '.jpeg', '.png'))]
+    if not src_img_dir.exists():
+        continue
 
-    # Limitten fazlaysa rastgele örnekle, azsa hepsini al
+    # List image files
+    all_images = [f for f in src_img_dir.iterdir() if f.suffix.lower() in ('.jpg', '.jpeg', '.png')]
+
+    # Sample randomly if exceeds limit, otherwise take all
     sampled = random.sample(all_images, min(limit, len(all_images)))
 
     copied = 0
     skipped = 0
-    for img_file in sampled:
-        stem = os.path.splitext(img_file)[0]
-        lbl_file = stem + ".txt"
-        src_img = os.path.join(src_img_dir, img_file)
-        src_lbl = os.path.join(src_lbl_dir, lbl_file)
+    for img_path in sampled:
+        lbl_file = img_path.stem + ".txt"
+        src_lbl = src_lbl_dir / lbl_file
 
-        if not os.path.exists(src_lbl):
+        if not src_lbl.exists():
             skipped += 1
             continue
 
-        shutil.copy2(src_img, os.path.join(dst_img_dir, img_file))
-        shutil.copy2(src_lbl, os.path.join(dst_lbl_dir, lbl_file))
+        shutil.copy2(img_path, dst_img_dir / img_path.name)
+        shutil.copy2(src_lbl, dst_lbl_dir / lbl_file)
         copied += 1
 
-    print(f"[{split:5s}] {copied} resim kopyalandi, {skipped} atlandi")
+    print(f"[{split:5s}] {copied} images copied, {skipped} skipped")
 
-# data.yaml oluştur
-yaml_content = f"""path: {DST_ROOT}
+# Create data.yaml
+yaml_content = f"""path: {DST_ROOT.as_posix()}
 train: train/images
 val: valid/images
 test: test/images
@@ -60,9 +62,10 @@ test: test/images
 names:
   0: person
 """
-yaml_path = os.path.join(DST_ROOT, "data.yaml")
+yaml_path = DST_ROOT / "data.yaml"
 with open(yaml_path, "w") as f:
     f.write(yaml_content)
 
-print(f"\n[TAMAM] Subset olusturuldu: {DST_ROOT}")
-print(f"[TAMAM] data.yaml: {yaml_path}")
+print(f"\n[OK] Subset created: {DST_ROOT}")
+print(f"[OK] data.yaml: {yaml_path}")
+

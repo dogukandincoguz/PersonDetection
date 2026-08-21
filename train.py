@@ -1,6 +1,6 @@
 """
-YOLOv8 egitim scripti - Random Crop augmentation ile.
-Albumentations uzerinden RandomSizedBBoxSafeCrop kullanilir.
+YOLOv8 training script - with Random Crop augmentation.
+Uses RandomSizedBBoxSafeCrop via Albumentations.
 """
 from pathlib import Path
 from ultralytics import YOLO
@@ -20,7 +20,7 @@ names:
 """
     yaml_path = DATASET / "data_auto.yaml"
     yaml_path.write_text(yaml_content, encoding="utf-8")
-    print(f"[OK] YAML olusturuldu: {yaml_path}")
+    print(f"[OK] YAML created: {yaml_path}")
 
     model = YOLO("yolov8m.pt")
     model.train(
@@ -33,22 +33,23 @@ names:
         name        = "visdrone_small_v2",
         exist_ok    = True,
         workers     = 4,
-        # --- Augmentasyonlar ---
-        mosaic      = 1.0,          # Mosaic acik
-        close_mosaic= 10,           # Son 10 epoch'ta kapat
-        scale       = 0.9,          # Random scale/crop: 0.1x-1.9x arasi zoom (crop etkisi)
-        translate   = 0.2,          # Kaydirma arttirildi
-        fliplr      = 0.5,          # Yatay flip
-        hsv_h       = 0.015,        # Renk tonu
-        hsv_s       = 0.7,          # Doygunluk
-        hsv_v       = 0.4,          # Parlaklik
+        # --- Augmentations ---
+        mosaic      = 1.0,          # Mosaic enabled
+        close_mosaic= 10,           # Disable in last 10 epochs
+        scale       = 0.9,          # Random scale/crop: 0.1x-1.9x zoom (crop effect)
+        translate   = 0.2,          # Increased translation
+        fliplr      = 0.5,          # Horizontal flip
+        hsv_h       = 0.015,        # Hue
+        hsv_s       = 0.7,          # Saturation
+        hsv_v       = 0.4,          # Value (brightness)
         erasing     = 0.4,          # Random erasing
-        copy_paste  = 0.1,          # Kucuk objeleri kopyala-yapistir
+        copy_paste  = 0.1,          # Copy-paste small objects
     )
 
-    print("\n[TAMAM] Egitim bitti!")
-    print(f"Sonuclar: {RUNS / 'visdrone_small_v2'}")
+    print("\n[OK] Training completed!")
+    print(f"Results: {RUNS / 'visdrone_small_v2'}")
 
 
 if __name__ == "__main__":
     main()
+

@@ -1,10 +1,10 @@
 """
-VisDrone annotation formatını YOLO formatına dönüştürür.
+Converts VisDrone annotation format to YOLO format.
 
-VisDrone formatı: bbox_left, bbox_top, bbox_width, bbox_height, score, category, truncation, occlusion
-YOLO formatı:    class_id x_center y_center width height (normalize 0-1)
+VisDrone format: bbox_left, bbox_top, bbox_width, bbox_height, score, category, truncation, occlusion
+YOLO format:     class_id x_center y_center width height (normalized 0-1)
 
-VisDrone kategorileri:
+VisDrone categories:
     0: ignored regions
     1: pedestrian
     2: people
@@ -18,42 +18,45 @@ VisDrone kategorileri:
     10: motor
     11: others
 
-Biz sadece insanları (pedestrian=1, people=2) alıyoruz ve hepsini tek bir sınıf (0 = person) yapıyoruz.
+We only extract human classes (pedestrian=1, people=2) and merge them into a single class (0 = person).
 """
 
 import os
+from pathlib import Path
 from PIL import Image
+import shutil
 
-# --- Ayarlar ---
-DATASET_ROOT = r"C:\Users\doğukan\Desktop\task\dataset"
+# --- Configuration ---
+BASE_DIR = Path(__file__).parent
+DATASET_ROOT = BASE_DIR / "dataset"
 SPLITS = [
     "VisDrone2019-DET-train/VisDrone2019-DET-train",
     "VisDrone2019-DET-val/VisDrone2019-DET-val",
     "VisDrone2019-DET-test-dev/VisDrone2019-DET-test-dev",
 ]
 
-# Sadece insan sınıfları (pedestrian=1, people=2)
+# Only human categories (pedestrian=1, people=2)
 PERSON_CATEGORIES = {1, 2}
 
-# Çıktı klasörü
-OUTPUT_ROOT = r"C:\Users\doğukan\Desktop\task\dataset\visdrone_yolo"
+# Output directory
+OUTPUT_ROOT = BASE_DIR / "dataset" / "visdrone_yolo"
 
 def convert_visdrone_to_yolo(ann_path, img_path, out_label_dir, out_image_dir):
-    """Tek bir split için VisDrone annotationlarını YOLO formatına çevirir."""
-    os.makedirs(out_label_dir, exist_ok=True)
-    os.makedirs(out_image_dir, exist_ok=True)
+    """Converts VisDrone annotations to YOLO format for a single split."""
+    out_label_dir.mkdir(parents=True, exist_ok=True)
+    out_image_dir.mkdir(parents=True, exist_ok=True)
 
     ann_files = [f for f in os.listdir(ann_path) if f.endswith('.txt')]
     converted = 0
     skipped = 0
 
     for ann_file in ann_files:
-        # Karşılık gelen resmi bul
+        # Find corresponding image
         img_name = os.path.splitext(ann_file)[0]
         img_file = None
         for ext in ['.jpg', '.jpeg', '.png']:
-            candidate = os.path.join(img_path, img_name + ext)
-            if os.path.exists(candidate):
+            candidate = img_path / (img_name + ext)
+            if candidate.exists():
                 img_file = candidate
                 break
 
@@ -61,13 +64,13 @@ def convert_visdrone_to_yolo(ann_path, img_path, out_label_dir, out_image_dir):
             skipped += 1
             continue
 
-        # Resmin boyutlarını al
+        # Get image dimensions
         img = Image.open(img_file)
         img_w, img_h = img.size
 
-        # Annotation dosyasını oku ve dönüştür
+        # Read and convert annotation file
         yolo_lines = []
-        with open(os.path.join(ann_path, ann_file), 'r') as f:
+        with open(ann_path / ann_file, 'r') as f:
             for line in f:
                 line = line.strip()
                 if not line:
@@ -83,22 +86,22 @@ def convert_visdrone_to_yolo(ann_path, img_path, out_label_dir, out_image_dir):
                 # parts[4] = score (0 = ignore, 1 = consider)
                 category = int(parts[5])
 
-                # Sadece insan sınıflarını al
+                # Keep only human classes
                 if category not in PERSON_CATEGORIES:
                     continue
 
-                # score=0 olan satırları atla (ignored regions)
+                # Skip rows where score=0 (ignored regions)
                 score = int(parts[4])
                 if score == 0:
                     continue
 
-                # YOLO formatına çevir (normalize)
+                # Convert to YOLO format (normalized)
                 x_center = (bbox_left + bbox_width / 2) / img_w
                 y_center = (bbox_top + bbox_height / 2) / img_h
                 w_norm = bbox_width / img_w
                 h_norm = bbox_height / img_h
 
-                # Sınır kontrolü
+                # Boundary checks
                 x_center = max(0, min(1, x_center))
                 y_center = max(0, min(1, y_center))
                 w_norm = max(0, min(1, w_norm))
@@ -107,35 +110,34 @@ def convert_visdrone_to_yolo(ann_path, img_path, out_label_dir, out_image_dir):
                 # class_id = 0 (person)
                 yolo_lines.append(f"0 {x_center:.6f} {y_center:.6f} {w_norm:.6f} {h_norm:.6f}")
 
-        # Sadece en az 1 insan olan resimleri kaydet
+        # Save only if there's at least 1 person in the image
         if yolo_lines:
-            # Label dosyasını yaz
-            out_label_file = os.path.join(out_label_dir, ann_file)
+            # Write label file
+            out_label_file = out_label_dir / ann_file
             with open(out_label_file, 'w') as f:
                 f.write('\n'.join(yolo_lines))
 
-            # Resmi kopyala (sembolik link yerine kopyalama - Roboflow için)
-            import shutil
-            shutil.copy2(img_file, os.path.join(out_image_dir, os.path.basename(img_file)))
+            # Copy image (copying instead of symlink for cross-platform compatibility)
+            shutil.copy2(img_file, out_image_dir / img_file.name)
             converted += 1
 
     return converted, skipped
 
-# --- Ana Çalıştırma ---
+# --- Main Execution ---
 if __name__ == '__main__':
     total_converted = 0
     total_skipped = 0
 
     for split in SPLITS:
-        split_path = os.path.join(DATASET_ROOT, split)
-        ann_path = os.path.join(split_path, "annotations")
-        img_path = os.path.join(split_path, "images")
+        split_path = DATASET_ROOT / split
+        ann_path = split_path / "annotations"
+        img_path = split_path / "images"
 
-        if not os.path.exists(ann_path):
-            print(f"[ATLA] {split} - annotations klasoru bulunamadi")
+        if not ann_path.exists():
+            print(f"[SKIP] {split} - annotations folder not found")
             continue
 
-        # Split adını belirle (train/val/test)
+        # Determine split name (train/val/test)
         if "train" in split.lower():
             split_name = "train"
         elif "val" in split.lower():
@@ -143,17 +145,17 @@ if __name__ == '__main__':
         else:
             split_name = "test"
 
-        out_label_dir = os.path.join(OUTPUT_ROOT, split_name, "labels")
-        out_image_dir = os.path.join(OUTPUT_ROOT, split_name, "images")
+        out_label_dir = OUTPUT_ROOT / split_name / "labels"
+        out_image_dir = OUTPUT_ROOT / split_name / "images"
 
-        print(f"[DÖNÜŞTÜR] {split_name}...")
+        print(f"[CONVERT] {split_name}...")
         converted, skipped = convert_visdrone_to_yolo(ann_path, img_path, out_label_dir, out_image_dir)
-        print(f"  -> {converted} resim donusturuldu, {skipped} atlandi")
+        print(f"  -> {converted} images converted, {skipped} skipped")
         total_converted += converted
         total_skipped += skipped
 
-    # YAML dosyasını oluştur
-    yaml_content = f"""path: {OUTPUT_ROOT}
+    # Create YAML file
+    yaml_content = f"""path: {OUTPUT_ROOT.as_posix()}
 train: train/images
 val: valid/images
 test: test/images
@@ -161,13 +163,12 @@ test: test/images
 names:
   0: person
 """
-    yaml_path = os.path.join(OUTPUT_ROOT, "data.yaml")
-    os.makedirs(OUTPUT_ROOT, exist_ok=True)
+    yaml_path = OUTPUT_ROOT / "data.yaml"
+    OUTPUT_ROOT.mkdir(parents=True, exist_ok=True)
     with open(yaml_path, 'w') as f:
         f.write(yaml_content)
 
-    print(f"\n[TAMAM] Toplam {total_converted} resim donusturuldu.")
-    print(f"[TAMAM] YAML dosyasi: {yaml_path}")
-    print(f"[TAMAM] Cikti klasoru: {OUTPUT_ROOT}")
-    print(f"\nSimdi '{OUTPUT_ROOT}' icindeki train/valid/test klasorlerini Roboflow'a yukleyebilirsin.")
-    print("Her klasordeki 'images' ve 'labels' alt klasorlerini birlikte surukle-birak yap.")
+    print(f"\n[OK] Total {total_converted} images converted.")
+    print(f"[OK] YAML file: {yaml_path}")
+    print(f"[OK] Output directory: {OUTPUT_ROOT}")
+

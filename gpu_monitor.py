@@ -1,6 +1,6 @@
 """
-Eğitim sırasında GPU durumunu anlık olarak terminalde gösterir.
-Ayrı bir PowerShell penceresinde çalıştır.
+Displays real-time GPU status in the terminal during training.
+Run in a separate PowerShell window.
 """
 
 import time
@@ -16,14 +16,14 @@ def get_bar(value, max_value, width=30, char="█"):
     return bar
 
 print("=" * 55)
-print("  GPU Monitor - Cikis icin Ctrl+C")
+print("  GPU Monitor - Press Ctrl+C to exit")
 print("=" * 55)
 
 try:
     while True:
         os.system("cls")
 
-        # GPU Bilgileri
+        # GPU Info
         name        = pynvml.nvmlDeviceGetName(handle)
         mem_info    = pynvml.nvmlDeviceGetMemoryInfo(handle)
         util        = pynvml.nvmlDeviceGetUtilizationRates(handle)
@@ -38,31 +38,32 @@ try:
         print(f"\n  {name}")
         print("  " + "─" * 51)
 
-        # GPU Kullanimi
+        # GPU Utilization
         gpu_bar = get_bar(util.gpu, 100)
-        print(f"  GPU Kullanim : [{gpu_bar}] {util.gpu:3d}%")
+        print(f"  GPU Util     : [{gpu_bar}] {util.gpu:3d}%")
 
-        # Memory Kullanimi
+        # Memory Utilization
         mem_bar = get_bar(mem_used_gb, mem_total_gb)
-        print(f"  VRAM Kullanim: [{mem_bar}] {mem_pct:4.1f}%")
+        print(f"  VRAM Util    : [{mem_bar}] {mem_pct:4.1f}%")
         print(f"                  {mem_used_gb:.2f} GB / {mem_total_gb:.2f} GB")
 
-        # Sicaklik
+        # Temperature
         temp_bar = get_bar(temp, 100)
         temp_str = f"{temp}C"
         if temp >= 85:
             temp_str += " (!)"
-        print(f"  Sicaklik     : [{temp_bar}] {temp_str}")
+        print(f"  Temperature  : [{temp_bar}] {temp_str}")
 
-        # Guc
+        # Power
         power_bar = get_bar(power_draw, power_limit)
-        print(f"  Guc          : [{power_bar}] {power_draw:.0f}W / {power_limit:.0f}W")
+        print(f"  Power        : [{power_bar}] {power_draw:.0f}W / {power_limit:.0f}W")
 
         print("  " + "─" * 51)
-        print(f"  Guncelleniyor... (3 saniyede bir)   Cikis: Ctrl+C")
+        print(f"  Updating... (Every 3 seconds)       Exit: Ctrl+C")
 
         time.sleep(3)
 
 except KeyboardInterrupt:
-    print("\n\n  Monitor kapatildi.")
+    print("\n\n  Monitor closed.")
     pynvml.nvmlShutdown()
+
