@@ -21,7 +21,6 @@ To overcome these challenges, this project leverages data automation, high-resol
 | File | Description |
 |---|---|
 | `pyproject.toml` & `uv.lock` | Modern, cross-platform dependency management configuration via `uv`. |
-| `rapor_task2.tex` / `notlar.tex` | Detailed LaTeX documents reporting all architectures, metrics, and engineering decisions. |
 | `convert_visdrone.py` | Converts the VisDrone annotation format into the normalized YOLO format. |
 | `train_full.py` | Main training script utilizing the full dataset (5700+ images) at 1280x1280 resolution with heavy augmentations. |
 | `evaluate.py` | Measures the performance (mAP, Recall) of the trained model on both Test and Validation sets. |

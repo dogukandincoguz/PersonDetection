@@ -16,8 +16,7 @@ runs/
 # ==============================
 # Kisisel / Odev Dosyalari
 # ==============================
-dogukan-task.pdf
-dogukan-degerlendirme-task2.pdf
+*.pdf
 test_video.mp4
 test_video.f140.m4a
 video_info.json
