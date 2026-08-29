@@ -8,8 +8,8 @@ from ultralytics import YOLO
 
 def evaluate():
     BASE      = Path(__file__).parent
-    DATASET   = BASE / "dataset" / "visdrone_yolo_small"
-    WEIGHTS   = BASE / "runs" / "visdrone_small_v2" / "weights" / "best.pt"
+    DATASET   = BASE / "dataset" / "visdrone_yolo"
+    WEIGHTS   = BASE / "runs" / "visdrone_full_1280" / "weights" / "best.pt"
 
     # Recreate yaml path
     yaml_content = f"""train: {(DATASET / "train" / "images").as_posix()}
@@ -31,8 +31,8 @@ names:
     val_results = model.val(
         data    = str(yaml_path),
         split   = "val",
-        imgsz   = 640,
-        batch   = 16,
+        imgsz   = 1280,
+        batch   = 8,
         device  = 0,
         project = str(BASE / "runs"),
         name    = "eval_val",
@@ -50,8 +50,8 @@ names:
     test_results = model.val(
         data    = str(yaml_path),
         split   = "test",
-        imgsz   = 640,
-        batch   = 16,
+        imgsz   = 1280,
+        batch   = 8,
         device  = 0,
         project = str(BASE / "runs"),
         name    = "eval_test",

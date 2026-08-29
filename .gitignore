@@ -17,6 +17,12 @@ runs/
 # Kisisel / Odev Dosyalari
 # ==============================
 dogukan-task.pdf
+dogukan-degerlendirme-task2.pdf
+test_video.mp4
+test_video.f140.m4a
+video_info.json
+gpu_log.csv
+gpu_metrics.csv
 *.png
 *.tex
 
@@ -51,3 +57,4 @@ Desktop.ini
 # YOLO / Ultralytics otomatik indirdikleri
 # ==============================
 *.pt
+.gitignore

@@ -1,0 +1,31 @@
+[project]
+name = "person-detection"
+version = "0.1.0"
+description = "Small Object Detection with YOLOv8 and SAHI"
+requires-python = ">=3.12"
+dependencies = [
+    "ultralytics>=8.4.124",
+    "albumentations>=2.0.8",
+    "sahi>=0.12.6",
+    "nvidia-ml-py>=13.610.43",
+    "torch",
+    "torchvision",
+    "torchaudio",
+    "labelimg"
+]
+
+[tool.uv]
+prerelease = "allow"
+environments = [
+    "sys_platform == 'win32'"
+]
+
+[[tool.uv.index]]
+name = "pytorch-nightly"
+url = "https://download.pytorch.org/whl/nightly/cu132"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-nightly" }
+torchvision = { index = "pytorch-nightly" }
+torchaudio = { index = "pytorch-nightly" }
